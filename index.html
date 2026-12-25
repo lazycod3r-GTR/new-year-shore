@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Before 2027 Begins ✨</title>
+  <meta property="og:title" content="Before 2027 Begins ✨" />
+  <meta property="og:description" content="A small New Year note for you." />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      width: 100%; height: 100%; overflow: hidden;
+      background-color: #070b19; font-family: 'Georgia', serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #start-overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, #1a1838 0%, #070b19 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 10; transition: opacity 1.2s ease; padding: 24px; text-align: center;
+    }
+    #start-overlay.hidden { opacity: 0; pointer-events: none; }
+    .title-tag {
+      color: #f6c28b; font-size: 13px; letter-spacing: 3px;
+      text-transform: uppercase; margin-bottom: 14px; opacity: 0.85;
+    }
+    #start-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(246, 194, 139, 0.5);
+      color: #fff5ea; padding: 16px 34px; font-size: 17px;
+      font-family: 'Georgia', serif; border-radius: 50px; cursor: pointer;
+      backdrop-filter: blur(8px); box-shadow: 0 0 25px rgba(246, 194, 139, 0.2);
+      transition: transform 0.2s ease;
+    }
+    #start-btn:active { transform: scale(0.96); }
+    .sound-note {
+      color: rgba(255, 255, 255, 0.5); font-size: 12px;
+      margin-top: 16px; font-family: sans-serif;
+    }
+    #caption-box {
+      position: fixed; top: 15%; left: 50%; transform: translateX(-50%);
+      width: 86%; max-width: 440px; text-align: center;
+      pointer-events: none; z-index: 5;
+    }
+    #caption-text {
+      color: #ffffff; font-size: 20px; line-height: 1.6;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+      opacity: 0; transition: opacity 1.4s ease, transform 1.4s ease;
+      transform: translateY(8px);
+    }
+    #caption-text.visible { opacity: 1; transform: translateY(0); }
+    #final-card {
+      position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
+      width: 88%; max-width: 440px; text-align: center;
+      pointer-events: none; z-index: 6; opacity: 0; transition: opacity 2s ease;
+    }
+    #final-card.visible { opacity: 1; }
+    #final-card h1 {
+      font-size: 32px; color: #ffe3b3;
+      text-shadow: 0 0 20px rgba(255, 196, 112, 0.7);
+      margin-bottom: 12px; font-weight: normal;
+    }
+    #final-card p {
+      font-size: 17px; color: #f3f6ff; line-height: 1.6;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="start-overlay">
+    <div class="title-tag">A Small Note Before 2027</div>
+    <button id="start-btn">Tap to Open</button>
+    <div class="sound-note">Turn on your sound for ocean waves</div>
+  </div>
+
+  <div id="caption-box">
+    <div id="caption-text"></div>
+  </div>
+
+  <div id="final-card">
+    <h1>Happy New Year 2027 ✨</h1>
+    <p>May your days always be as calm as the tide and as bright as the stars.<br><br>— From someone quietly cheering for your happiness</p>
+  </div>
+
+  <canvas id="scene"></canvas>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const startOverlay = document.getElementById('start-overlay');
+    const startBtn = document.getElementById('start-btn');
+    const captionEl = document.getElementById('caption-text');
+    const finalCard = document.getElementById('final-card');
+
+    let width, height;
+    let started = false;
+    let startTime = 0;
+    const DURATION = 46;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const captions = [
+      { start: 2.0, end: 7.5, text: "Years change, calendars turn..." },
+      { start: 8.5, end: 14.5, text: "Yet something quietly felt special the moment you came into my life." },
+      { start: 15.5, end: 22.0, text: "Even though we aren't close friends,\nI've just been someone admiring you from afar..." },
+      { start: 23.0, end: 29.5, text: "Thinking about yesterday, grateful for today,\nand wishing the best for your tomorrow." },
+      { start: 30.5, end: 36.5, text: "No expectations—just wanted to bring a small smile to your face as this year ends." }
+    ];
+
+    function initAudio() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      const bufferSize = 2 * audioCtx.sampleRate;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+        b6 = white * 0.115926;
+      }
+
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 380;
+
+      const waveGain = audioCtx.createGain();
+      waveGain.gain.value = 0.25;
+
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.value = 0.14;
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.value = 0.18;
+      lfo.connect(lfoGain);
+      lfoGain.connect(waveGain.gain);
+
+      whiteNoise.connect(filter);
+      filter.connect(waveGain);
+      waveGain.connect(audioCtx.destination);
+      whiteNoise.start();
+      lfo.start();
+
+      const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63, 293.66];
+      let noteIndex = 0;
+      setInterval(() => {
+        if (!started) return;
+        const osc = audioCtx.createOscillator();
+        const noteGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = notes[noteIndex % notes.length];
+        noteIndex++;
+
+        const now = audioCtx.currentTime;
+        noteGain.gain.setValueAtTime(0.001, now);
+        noteGain.gain.exponentialRampToValueAtTime(0.045, now + 0.4);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+
+        osc.connect(noteGain);
+        noteGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 4.0);
+      }, 2600);
+    }
+
+    const stars = Array.from({ length: 90 }, () => ({
+      x: Math.random(), y: Math.random() * 0.52,
+      size: Math.random() * 1.8 + 0.4, twinkle: Math.random() * Math.PI * 2
+    }));
+
+    const fireflies = Array.from({ length: 28 }, () => ({
+      x: Math.random(), y: 0.45 + Math.random() * 0.45,
+      vx: (Math.random() - 0.5) * 0.0004, vy: -Math.random() * 0.0005 - 0.0001,
+      phase: Math.random() * Math.PI * 2, size: Math.random() * 2.5 + 1.2
+    }));
+
+    const fishes = [];
+    const splashes = [];
+    let nextFishTime = 2;
+
+    function spawnFish(now) {
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      fishes.push({
+        startX: width * (0.28 + Math.random() * 0.44),
+        startY: height * (0.62 + Math.random() * 0.14),
+        dir, jumpWidth: (75 + Math.random() * 65) * dir,
+        jumpHeight: 65 + Math.random() * 45, born: now,
+        duration: 1.55, splashedOut: false, splashedIn: false
+      });
+    }
+
+    function createSplash(x, y) {
+      for (let i = 0; i < 10; i++) {
+        splashes.push({
+          x, y, vx: (Math.random() - 0.5) * 2.4, vy: -Math.random() * 2.8 - 0.8,
+          alpha: 0.9, radius: Math.random() * 2 + 1
+        });
+      }
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function lerpColor(c1, c2, t) {
+      return `rgb(${Math.round(lerp(c1[0], c2[0], t))}, ${Math.round(lerp(c1[1], c2[1], t))}, ${Math.round(lerp(c1[2], c2[2], t))})`;
+    }
+
+    function drawPalmTree(baseX, baseY, scale, lean, time) {
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.scale(scale, scale);
+      const sway = Math.sin(time * 1.1 + baseX) * 0.04;
+      ctx.strokeStyle = '#070913';
+      ctx.fillStyle = '#070913';
+
+      ctx.beginPath();
+      ctx.moveTo(-7, 0);
+      ctx.quadraticCurveTo(lean * 0.5, -80, lean + sway * 40, -155);
+      ctx.lineTo(lean + sway * 40 + 5, -155);
+      ctx.quadraticCurveTo(lean * 0.5 + 8, -80, 7, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      const topX = lean + sway * 40;
+      const topY = -155;
+      const frondAngles = [-2.5, -1.9, -1.2, -0.4, 0.3, 0.9];
+      frondAngles.forEach((ang, idx) => {
+        const finalAng = ang + sway * (idx % 2 === 0 ? 1.5 : -1);
+        ctx.save();
+        ctx.translate(topX, topY);
+        ctx.rotate(finalAng);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(38, -18, 76, 12);
+        ctx.quadraticCurveTo(38, -4, 0, 3);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    function drawRocks(horizonY) {
+      ctx.fillStyle = '#090c18';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY - 35);
+      ctx.lineTo(width * 0.14, horizonY - 12);
+      ctx.lineTo(width * 0.24, horizonY + 18);
+      ctx.lineTo(width * 0.16, horizonY + 55);
+      ctx.lineTo(width * 0.27, height * 0.78);
+      ctx.lineTo(width * 0.12, height);
