@@ -273,3 +273,277 @@
         ctx.save();
         ctx.translate(topX, topY);
         ctx.rotate(finalAng);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(38, -18, 76, 12);
+        ctx.quadraticCurveTo(38, -4, 0, 3);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawRocks(horizonY) {
+      ctx.fillStyle = '#090c18';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY - 35);
+      ctx.lineTo(width * 0.14, horizonY - 12);
+      ctx.lineTo(width * 0.24, horizonY + 18);
+      ctx.lineTo(width * 0.16, horizonY + 55);
+      ctx.lineTo(width * 0.27, height * 0.78);
+      ctx.lineTo(width * 0.12, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(width, horizonY - 45);
+      ctx.lineTo(width * 0.84, horizonY - 15);
+      ctx.lineTo(width * 0.75, horizonY + 22);
+      ctx.lineTo(width * 0.83, horizonY + 60);
+      ctx.lineTo(width * 0.72, height * 0.80);
+      ctx.lineTo(width * 0.88, height);
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    let shootingStar = null;
+
+    function render(timestamp) {
+      if (!startTime) startTime = timestamp;
+      const elapsed = started ? (timestamp - startTime) / 1000 : 0;
+      const progress = Math.min(elapsed / DURATION, 1);
+      const horizonY = height * 0.54;
+
+      let topSky, midSky, horizonSky;
+      if (progress < 0.5) {
+        const t = progress * 2;
+        topSky = mixRGB(28, 22, 56, 15, 16, 42, t);
+        midSky = mixRGB(142, 68, 102, 44, 29, 78, t);
+        horizonSky = mixRGB(245, 148, 86, 96, 52, 108, t);
+      } else {
+        const t = (progress - 0.5) * 2;
+        topSky = mixRGB(15, 16, 42, 5, 8, 22, t);
+        midSky = mixRGB(44, 29, 78, 12, 20, 48, t);
+        horizonSky = mixRGB(96, 52, 108, 22, 36, 74, t);
+      }
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, topSky);
+      skyGrad.addColorStop(0.62, midSky);
+      skyGrad.addColorStop(1, horizonSky);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, horizonY + 2);
+
+      const starAlpha = Math.max(0, (progress - 0.25) / 0.65);
+      if (starAlpha > 0) {
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.55 + 0.45 * Math.sin(elapsed * 2.5 + s.twinkle);
+          ctx.fillStyle = 'rgba(255, 250, 240,' + (starAlpha * twinkle) + ')';
+          ctx.beginPath();
+          ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (progress < 0.45) {
+        const sunT = progress / 0.45;
+        const sunY = lerp(horizonY - 55, horizonY + 35, sunT);
+        const sunGlow = ctx.createRadialGradient(width * 0.5, sunY, 5, width * 0.5, sunY, 95);
+        sunGlow.addColorStop(0, 'rgba(255, 236, 179, 0.95)');
+        sunGlow.addColorStop(0.35, 'rgba(255, 168, 92, 0.45)');
+        sunGlow.addColorStop(1, 'rgba(255, 140, 80, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(width * 0.5, sunY, 95, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const moonT = Math.min((progress - 0.45) / 0.45, 1);
+        const moonY = lerp(horizonY + 25, horizonY - 125, moonT);
+        const moonX = width * 0.52;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 85);
+        moonGlow.addColorStop(0, 'rgba(255, 252, 235, 0.95)');
+        moonGlow.addColorStop(0.25, 'rgba(210, 225, 255, 0.35)');
+        moonGlow.addColorStop(1, 'rgba(180, 205, 255, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 85, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fffdf2';
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = progress < 0.5 ? '#261d42' : '#0c1329';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(width * 0.22, horizonY - 22);
+      ctx.lineTo(width * 0.42, horizonY - 6);
+      ctx.lineTo(width * 0.65, horizonY - 26);
+      ctx.lineTo(width * 0.85, horizonY - 10);
+      ctx.lineTo(width, horizonY - 18);
+      ctx.lineTo(width, horizonY + 2);
+      ctx.lineTo(0, horizonY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      const oceanTop = progress < 0.5
+        ? mixRGB(48, 38, 76, 18, 28, 58, progress * 2)
+        : mixRGB(18, 28, 58, 9, 17, 38, (progress - 0.5) * 2);
+      const oceanBot = progress < 0.5
+        ? mixRGB(24, 24, 48, 12, 20, 42, progress * 2)
+        : mixRGB(12, 20, 42, 6, 12, 28, (progress - 0.5) * 2);
+
+      const seaGrad = ctx.createLinearGradient(0, horizonY, 0, height * 0.84);
+      seaGrad.addColorStop(0, oceanTop);
+      seaGrad.addColorStop(1, oceanBot);
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, horizonY, width, height * 0.32);
+
+      ctx.fillStyle = progress < 0.45 ? 'rgba(255, 200, 130, 0.32)' : 'rgba(215, 232, 255, 0.26)';
+      for (let i = 0; i < 24; i++) {
+        const y = horizonY + 8 + i * ((height * 0.26) / 24);
+        const w = 18 + i * 2.6 + Math.sin(elapsed * 3 + i) * 12;
+        const offsetX = Math.sin(elapsed * 2 + i * 0.8) * 10;
+        ctx.fillRect(width * 0.5 - w / 2 + offsetX, y, w, 2.2);
+      }
+
+      const sandGrad = ctx.createLinearGradient(0, height * 0.78, 0, height);
+      sandGrad.addColorStop(0, progress < 0.5 ? '#3b334a' : '#14192b');
+      sandGrad.addColorStop(1, '#090c17');
+      ctx.fillStyle = sandGrad;
+      ctx.fillRect(0, height * 0.78, width, height * 0.22);
+
+      for (let w = 0; w < 3; w++) {
+        const waveCycle = (elapsed * 0.22 + w * 0.33) % 1;
+        const waveY = lerp(horizonY + height * 0.16, height * 0.85, waveCycle);
+        const foamAlpha = Math.sin(waveCycle * Math.PI) * 0.55;
+        ctx.strokeStyle = 'rgba(220, 240, 255,' + foamAlpha + ')';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 12) {
+          const curve = Math.sin(x * 0.015 + elapsed * 2 + w) * 6;
+          if (x === 0) ctx.moveTo(x, waveY + curve);
+          else ctx.lineTo(x, waveY + curve);
+        }
+        ctx.stroke();
+      }
+
+      if (started && elapsed > nextFishTime && elapsed < DURATION - 3) {
+        spawnFish(elapsed);
+        nextFishTime = elapsed + 2.4 + Math.random() * 2.2;
+      }
+
+      for (let i = fishes.length - 1; i >= 0; i--) {
+        const f = fishes[i];
+        const t = (elapsed - f.born) / f.duration;
+        if (t > 1) { fishes.splice(i, 1); continue; }
+        if (!f.splashedOut && t > 0.02) { createSplash(f.startX, f.startY); f.splashedOut = true; }
+        if (!f.splashedIn && t > 0.94) { createSplash(f.startX + f.jumpWidth, f.startY); f.splashedIn = true; }
+
+        const fx = f.startX + f.jumpWidth * t;
+        const fy = f.startY - Math.sin(t * Math.PI) * f.jumpHeight;
+        const dx = f.jumpWidth;
+        const dy = -Math.cos(t * Math.PI) * f.jumpHeight * Math.PI;
+        const angle = Math.atan2(dy, dx);
+
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(angle);
+        ctx.fillStyle = progress < 0.5 ? '#1b1a36' : '#8fb8ff';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 11, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(-16, -5);
+        ctx.lineTo(-16, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const p = splashes[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.alpha -= 0.025;
+        if (p.alpha <= 0) { splashes.splice(i, 1); continue; }
+        ctx.fillStyle = 'rgba(225, 242, 255,' + p.alpha + ')';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawRocks(horizonY);
+      drawPalmTree(width * 0.08, horizonY + 12, 0.85, 28, elapsed);
+      drawPalmTree(width * 0.91, horizonY + 8, 0.95, -32, elapsed);
+
+      if (progress > 0.45) {
+        const ffAlpha = Math.min((progress - 0.45) * 2.5, 1);
+        for (let i = 0; i < fireflies.length; i++) {
+          const ff = fireflies[i];
+          ff.x += ff.vx; ff.y += ff.vy;
+          if (ff.y < 0.25) ff.y = 0.85;
+          if (ff.x < 0) ff.x = 1;
+          if (ff.x > 1) ff.x = 0;
+          const glow = 0.4 + 0.6 * Math.sin(elapsed * 3 + ff.phase);
+          ctx.fillStyle = 'rgba(255, 224, 130,' + (ffAlpha * glow) + ')';
+          ctx.beginPath();
+          ctx.arc(ff.x * width, ff.y * height, ff.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (elapsed > 36 && !shootingStar) {
+        shootingStar = { x: width * 0.82, y: height * 0.12, vx: -7, vy: 3.5, life: 1 };
+      }
+      if (shootingStar && shootingStar.life > 0) {
+        ctx.strokeStyle = 'rgba(255, 248, 220,' + shootingStar.life + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(shootingStar.x, shootingStar.y);
+        ctx.lineTo(shootingStar.x - shootingStar.vx * 6, shootingStar.y - shootingStar.vy * 6);
+        ctx.stroke();
+        shootingStar.x += shootingStar.vx;
+        shootingStar.y += shootingStar.vy;
+        shootingStar.life -= 0.018;
+      }
+
+      if (started) {
+        let activeLine = null;
+        for (let i = 0; i < captions.length; i++) {
+          const item = captions[i];
+          if (elapsed >= item.start && elapsed <= item.end) {
+            activeLine = item.text;
+            break;
+          }
+        }
+        if (activeLine) {
+          captionEl.innerText = activeLine;
+          captionEl.classList.add('visible');
+        } else {
+          captionEl.classList.remove('visible');
+        }
+
+        if (elapsed >= 37.5) {
+          finalCard.classList.add('visible');
+        }
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    startBtn.addEventListener('click', function() {
+      started = true;
+      startTime = performance.now();
+      startOverlay.classList.add('hidden');
+      initAudio();
+    });
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
