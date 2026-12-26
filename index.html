@@ -471,3 +471,109 @@
     function animate(timestamp) {
       if (!startTime) startTime = timestamp;
       const elapsed = started ? (timestamp - startTime) / 1000 : 0;
+      const progress = Math.min(elapsed / DURATION, 1);
+
+      waterUniforms.uTime.value = timestamp * 0.001;
+      camera.position.x = Math.sin(timestamp * 0.00035) * 1.4;
+      camera.position.y = 7.5 + Math.cos(timestamp * 0.0005) * 0.35;
+      camera.lookAt(0, 3.5, -40);
+
+      if (progress < 0.5) {
+        const t = progress * 2;
+        skyUniforms.topColor.value.lerpColors(cSunsetTop, cTwilightTop, t);
+        skyUniforms.midColor.value.lerpColors(cSunsetMid, cTwilightMid, t);
+        skyUniforms.bottomColor.value.lerpColors(cSunsetBot, cTwilightBot, t);
+        skyUniforms.sunDir.value.set(0, 0.14 * (1 - t) - 0.02, -1).normalize();
+        waterUniforms.uSunDir.value.copy(skyUniforms.sunDir.value);
+        scene.fog.color.copy(skyUniforms.bottomColor.value);
+      } else {
+        const t = (progress - 0.5) * 2;
+        skyUniforms.topColor.value.lerpColors(cTwilightTop, cNightTop, t);
+        skyUniforms.midColor.value.lerpColors(cTwilightMid, cNightMid, t);
+        skyUniforms.bottomColor.value.lerpColors(cTwilightBot, cNightBot, t);
+        skyUniforms.sunColor.value.lerpColors(cSunGold, cMoonSilver, t);
+        waterUniforms.uSunColor.value.copy(skyUniforms.sunColor.value);
+        skyUniforms.sunDir.value.set(0.05, 0.02 + t * 0.22, -1).normalize();
+        waterUniforms.uSunDir.value.copy(skyUniforms.sunDir.value);
+        dirLight.color.copy(skyUniforms.sunColor.value);
+        scene.fog.color.copy(skyUniforms.bottomColor.value);
+      }
+
+      starMat.opacity = Math.max(0, (progress - 0.3) * 1.4);
+      ffMat.opacity = Math.max(0, (progress - 0.45) * 1.8);
+      const ffAttr = ffGeo.attributes.position;
+      for (let i = 0; i < ffCount; i++) {
+        const b = ffBase[i];
+        ffAttr.setY(i, b.y + Math.sin(timestamp * 0.0015 + b.phase) * 0.8);
+        ffAttr.setX(i, b.x + Math.cos(timestamp * 0.001 + b.phase) * 0.6);
+      }
+      ffAttr.needsUpdate = true;
+
+      for (let i = 0; i < palmCrowns.length; i++) {
+        palmCrowns[i].rotation.z = Math.sin(timestamp * 0.0012 + i) * 0.06;
+      }
+
+      if (started && elapsed > nextFishTime && elapsed < DURATION - 3) {
+        spawn3DFish(elapsed);
+        nextFishTime = elapsed + 2.5 + Math.random() * 2.2;
+      }
+      for (let i = activeFishes.length - 1; i >= 0; i--) {
+        const f = activeFishes[i];
+        const t = (elapsed - f.born) / f.duration;
+        if (t > 1) { scene.remove(f.mesh); activeFishes.splice(i, 1); continue; }
+        if (!f.splashedOut && t > 0.03) { spawnSplash(f.startX, f.startZ); f.splashedOut = true; }
+        if (!f.splashedIn && t > 0.93) { spawnSplash(f.startX + f.jumpWidth, f.startZ); f.splashedIn = true; }
+
+        const fx = f.startX + f.jumpWidth * t;
+        const fy = Math.sin(t * Math.PI) * f.jumpHeight - 0.4;
+        const dx = f.jumpWidth;
+        const dy = Math.cos(t * Math.PI) * f.jumpHeight * Math.PI;
+        f.mesh.position.set(fx, fy, f.startZ);
+        f.mesh.rotation.z = Math.atan2(dy, dx);
+        if (f.jumpWidth < 0) f.mesh.rotation.y = Math.PI;
+      }
+
+      for (let i = splashParticles.length - 1; i >= 0; i--) {
+        const p = splashParticles[i];
+        p.mesh.position.x += p.vx;
+        p.mesh.position.y += p.vy;
+        p.mesh.position.z += p.vz;
+        p.vy -= 0.012;
+        p.life -= 0.025;
+        if (p.life <= 0) { scene.remove(p.mesh); splashParticles.splice(i, 1); }
+      }
+
+      if (started) {
+        let activeLine = null;
+        for (let i = 0; i < captions.length; i++) {
+          if (elapsed >= captions[i].start && elapsed <= captions[i].end) {
+            activeLine = captions[i].text;
+            break;
+          }
+        }
+        if (activeLine) {
+          captionEl.innerText = activeLine;
+          captionEl.classList.add('visible');
+        } else {
+          captionEl.classList.remove('visible');
+        }
+        if (elapsed >= 37.5) {
+          finalCard.classList.add('visible');
+        }
+      }
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', function() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
+
