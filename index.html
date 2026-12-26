@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Before 2027 Begins ✨</title>
+  <meta property="og:title" content="Before 2027 Begins ✨" />
+  <meta property="og:description" content="A small New Year note for you." />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      width: 100%; height: 100%; overflow: hidden;
+      background-color: #050814; font-family: 'Georgia', serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    #webgl-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #start-overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, #1b1636 0%, #050814 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 10; transition: opacity 1.4s ease; padding: 24px; text-align: center;
+    }
+    #start-overlay.hidden { opacity: 0; pointer-events: none; }
+    .title-tag {
+      color: #f6c28b; font-size: 13px; letter-spacing: 3px;
+      text-transform: uppercase; margin-bottom: 14px; opacity: 0.9;
+    }
+    #start-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(246, 194, 139, 0.55);
+      color: #fff5ea; padding: 16px 36px; font-size: 17px;
+      font-family: 'Georgia', serif; border-radius: 50px; cursor: pointer;
+      backdrop-filter: blur(8px); box-shadow: 0 0 28px rgba(246, 194, 139, 0.25);
+      transition: transform 0.2s ease;
+    }
+    #start-btn:active { transform: scale(0.96); }
+    .sound-note {
+      color: rgba(255, 255, 255, 0.55); font-size: 12px;
+      margin-top: 16px; font-family: sans-serif;
+    }
+    #caption-box {
+      position: fixed; top: 14%; left: 50%; transform: translateX(-50%);
+      width: 88%; max-width: 440px; text-align: center;
+      pointer-events: none; z-index: 5;
+    }
+    #caption-text {
+      color: #ffffff; font-size: 20px; line-height: 1.6;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+      opacity: 0; transition: opacity 1.4s ease, transform 1.4s ease;
+      transform: translateY(8px);
+    }
+    #caption-text.visible { opacity: 1; transform: translateY(0); }
+    #final-card {
+      position: fixed; top: 17%; left: 50%; transform: translateX(-50%);
+      width: 88%; max-width: 440px; text-align: center;
+      pointer-events: none; z-index: 6; opacity: 0; transition: opacity 2.2s ease;
+    }
+    #final-card.visible { opacity: 1; }
+    #final-card h1 {
+      font-size: 31px; color: #ffe3b3;
+      text-shadow: 0 0 24px rgba(255, 196, 112, 0.8);
+      margin-bottom: 12px; font-weight: normal;
+    }
+    #final-card p {
+      font-size: 17px; color: #f3f6ff; line-height: 1.6;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <div id="start-overlay">
+    <div class="title-tag">A Small Note Before 2027</div>
+    <button id="start-btn">Tap to Open</button>
+    <div class="sound-note">Turn on your sound for ocean waves</div>
+  </div>
+
+  <div id="caption-box">
+    <div id="caption-text"></div>
+  </div>
+
+  <div id="final-card">
+    <h1>Happy New Year 2027 ✨</h1>
+    <p>May your days always be as calm as the tide and as bright as the stars.<br><br>— From someone quietly cheering for your happiness</p>
+  </div>
+
+  <div id="webgl-container"></div>
+
+  <script>
+    const container = document.getElementById('webgl-container');
+    const startOverlay = document.getElementById('start-overlay');
+    const startBtn = document.getElementById('start-btn');
+    const captionEl = document.getElementById('caption-text');
+    const finalCard = document.getElementById('final-card');
+
+    let started = false;
+    let startTime = 0;
+    const DURATION = 46;
+
+    const captions = [
+      { start: 2.0, end: 7.5, text: "Years change, calendars turn..." },
+      { start: 8.5, end: 14.5, text: "Yet something quietly felt special the moment you came into my life." },
+      { start: 15.5, end: 22.0, text: "Even though we aren't close friends,\nI've just been someone admiring you from afar..." },
+      { start: 23.0, end: 29.5, text: "Thinking about yesterday, grateful for today,\nand wishing the best for your tomorrow." },
+      { start: 30.5, end: 36.5, text: "No expectations—just wanted to bring a small smile to your face as this year ends." }
+    ];
+
+    function initAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const bufferSize = 2 * audioCtx.sampleRate;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+          b6 = white * 0.115926;
+        }
+
+        const whiteNoise = audioCtx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        whiteNoise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 360;
+
+        const waveGain = audioCtx.createGain();
+        waveGain.gain.value = 0.25;
+
+        const lfo = audioCtx.createOscillator();
+        lfo.frequency.value = 0.14;
+        const lfoGain = audioCtx.createGain();
+        lfoGain.gain.value = 0.18;
+        lfo.connect(lfoGain);
+        lfoGain.connect(waveGain.gain);
+
+        whiteNoise.connect(filter);
+        filter.connect(waveGain);
+        waveGain.connect(audioCtx.destination);
+        whiteNoise.start();
+        lfo.start();
+
+        const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63, 293.66];
+        let noteIndex = 0;
+        setInterval(function() {
+          if (!started) return;
+          const osc = audioCtx.createOscillator();
+          const noteGain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = notes[noteIndex % notes.length];
+          noteIndex++;
+
+          const now = audioCtx.currentTime;
+          noteGain.gain.setValueAtTime(0.001, now);
+          noteGain.gain.exponentialRampToValueAtTime(0.042, now + 0.4);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+
+          osc.connect(noteGain);
+          noteGain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 4.0);
+        }, 2600);
+      } catch (e) {}
+    }
+
+    // --- THREE.JS 3D SCENE SETUP ---
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x1b1530, 0.0045);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 7.5, 32);
+    camera.lookAt(0, 3.5, -40);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+
+    // 1. Dynamic Shader Sky Dome
+    const skyGeo = new THREE.SphereGeometry(400, 32, 24);
+    const skyUniforms = {
+      topColor: { value: new THREE.Color(0x1c1638) },
+      midColor: { value: new THREE.Color(0x8e4466) },
+      bottomColor: { value: new THREE.Color(0xf59456) },
+      sunDir: { value: new THREE.Vector3(0, 0.12, -1).normalize() },
+      sunColor: { value: new THREE.Color(0xffd28a) }
+    };
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 midColor;
+        uniform vec3 bottomColor;
+        uniform vec3 sunDir;
+        uniform vec3 sunColor;
+        varying vec3 vWorldPosition;
+        void main() {
+          vec3 dir = normalize(vWorldPosition);
+          float h = clamp(dir.y, 0.0, 1.0);
+          vec3 sky = mix(bottomColor, midColor, smoothstep(0.0, 0.28, h));
+          sky = mix(sky, topColor, smoothstep(0.28, 0.85, h));
+          float sunAmt = max(dot(dir, sunDir), 0.0);
+          sky += sunColor * pow(sunAmt, 18.0) * 0.65;
+          sky += sunColor * pow(sunAmt, 220.0) * 1.4;
+          gl_FragColor = vec4(sky, 1.0);
+        }
+      `
+    });
+    const skyDome = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyDome);
+
+    // 2. 3D Starfield & Fireflies
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 600;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI * 0.46;
+      const r = 340;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi) + 10;
+      starPos[i * 3 + 2] = -Math.abs(r * Math.sin(phi) * Math.sin(theta)) - 40;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xfff8e7, size: 1.5, transparent: true, opacity: 0.0 });
+    const starPoints = new THREE.Points(starGeo, starMat);
+    scene.add(starPoints);
+
+    const ffGeo = new THREE.BufferGeometry();
+    const ffCount = 45;
+    const ffPos = new Float32Array(ffCount * 3);
+    const ffBase = new Array();
+    for (let i = 0; i < ffCount; i++) {
+      const x = (Math.random() - 0.5) * 45;
+      const y = 1.5 + Math.random() * 14;
+      const z = -10 + Math.random() * 35;
+      ffPos[i * 3] = x; ffPos[i * 3 + 1] = y; ffPos[i * 3 + 2] = z;
+      ffBase.push({ x: x, y: y, z: z, phase: Math.random() * 6.28 });
+    }
+    ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    const ffMat = new THREE.PointsMaterial({ color: 0xffd97d, size: 0.45, transparent: true, opacity: 0.0 });
+    const ffPoints = new THREE.Points(ffGeo, ffMat);
+    scene.add(ffPoints);
+
+    // 3. Lighting
+    const ambientLight = new THREE.AmbientLight(0x4a3b68, 0.7);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffb469, 1.4);
+    dirLight.position.set(0, 15, -100);
+    scene.add(dirLight);
+
+    // 4. 3D Ocean Plane with Custom Animated Wave & Specular Reflection Shader
+    const waterGeo = new THREE.PlaneGeometry(260, 240, 128, 128);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterUniforms = {
+      uTime: { value: 0 },
+      uDeepColor: { value: new THREE.Color(0x0c1938) },
+      uShallowColor: { value: new THREE.Color(0x284b7a) },
+      uSunColor: { value: new THREE.Color(0xffbe73) },
+      uSunDir: { value: new THREE.Vector3(0, 0.15, -1).normalize() },
+      uCamPos: { value: camera.position }
+    };
+    const waterMat = new THREE.ShaderMaterial({
+      uniforms: waterUniforms,
+      vertexShader: `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        void main() {
+          vec3 pos = position;
+          float w1 = sin(pos.x * 0.14 + uTime * 1.4) * cos(pos.z * 0.12 + uTime * 1.1) * 0.42;
+          float w2 = sin(pos.z * 0.35 + uTime * 2.2) * 0.18;
+          float w3 = cos((pos.x - pos.z) * 0.25 + uTime * 1.7) * 0.14;
+          pos.y += w1 + w2 + w3;
+
+          float dx = 0.14 * cos(pos.x * 0.14 + uTime * 1.4) * 0.42 - 0.25 * sin((pos.x - pos.z) * 0.25 + uTime * 1.7) * 0.14;
+          float dz = -0.12 * sin(pos.z * 0.12 + uTime * 1.1) * 0.42 + 0.35 * cos(pos.z * 0.35 + uTime * 2.2) * 0.18;
+          vNormal = normalize(vec3(-dx, 1.0, -dz));
+
+          vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+          vWorldPos = worldPos.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uDeepColor;
+        uniform vec3 uShallowColor;
+        uniform vec3 uSunColor;
+        uniform vec3 uSunDir;
+        uniform vec3 uCamPos;
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        void main() {
+          vec3 viewDir = normalize(uCamPos - vWorldPos);
+          vec3 norm = normalize(vNormal);
+          float fresnel = pow(1.0 - max(dot(viewDir, norm), 0.0), 3.0);
+          vec3 waterCol = mix(uDeepColor, uShallowColor, fresnel * 0.7);
+
+          vec3 halfVec = normalize(uSunDir + viewDir);
+          float spec = pow(max(dot(norm, halfVec), 0.0), 95.0);
+          float broadSpec = pow(max(dot(norm, halfVec), 0.0), 16.0) * 0.22;
+          waterCol += uSunColor * (spec * 1.6 + broadSpec);
+
+          float dist = length(vWorldPos.xz);
+          float fogFactor = smoothstep(45.0, 155.0, dist);
+          waterCol = mix(waterCol, uDeepColor * 0.85, fogFactor);
+          gl_FragColor = vec4(waterCol, 1.0);
+        }
+      `
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.z = -95;
+    scene.add(waterMesh);
+
+    // 5. 3D Sandy Beach Foreground
+    const sandGeo = new THREE.PlaneGeometry(140, 45, 48, 24);
+    sandGeo.rotateX(-Math.PI / 2);
+    const sandPos = sandGeo.attributes.position;
+    for (let i = 0; i < sandPos.count; i++) {
+      const z = sandPos.getZ(i);
+      const x = sandPos.getX(i);
+      sandPos.setY(i, Math.max(-0.4, (z + 10) * 0.055) + Math.sin(x * 0.15) * 0.18);
+    }
+    sandGeo.computeVertexNormals();
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0x262133, roughness: 0.85 });
+    const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+    sandMesh.position.set(0, -0.2, 22);
+    scene.add(sandMesh);
+
+    // 6. 3D Displaced Mountain Rocks on Left & Right Sides
+    function createRockyCliff(x, y, z, scaleX, scaleY, scaleZ, seed) {
+      const geo = new THREE.IcosahedronGeometry(1, 3);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const noise = Math.sin(vx * 4.5 + seed) * Math.cos(vy * 4.0 - seed) * Math.sin(vz * 4.5);
+        const factor = 1 + noise * 0.28;
+        pos.setXYZ(i, vx * factor, vy * factor, vz * factor);
+      }
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({ color: 0x161826, roughness: 0.92, flatShading: true });
+      const rock = new THREE.Mesh(geo, mat);
+      rock.position.set(x, y, z);
+      rock.scale.set(scaleX, scaleY, scaleZ);
+      scene.add(rock);
+    }
+
+    createRockyCliff(-22, 4, -22, 14, 16, 15, 1.2);
+    createRockyCliff(-16, 1.5, -8, 9, 8, 9, 2.5);
+    createRockyCliff(-28, 7, -48, 18, 22, 18, 3.8);
+    createRockyCliff(23, 4.5, -24, 15, 17, 15, 4.1);
+    createRockyCliff(16, 1.2, -6, 8.5, 7.5, 9, 5.4);
+    createRockyCliff(29, 8, -52, 19, 24, 19, 6.7);
+
+    // 7. 3D Swaying Palm Trees
+    const palmCrowns = new Array();
+    function createPalmTree(x, y, z, heightScale, leanX) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(leanX * 0.4, 5 * heightScale, 0.5),
+        new THREE.Vector3(leanX, 11 * heightScale, 1.0)
+      ]);
+      const trunkGeo = new THREE.TubeGeometry(curve, 12, 0.32, 7, false);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x12101c, roughness: 0.9 });
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      group.add(trunk);
+
+      const crown = new THREE.Group();
+      crown.position.set(leanX, 11 * heightScale, 1.0);
+      const frondMat = new THREE.MeshStandardMaterial({ color: 0x0d1422, side: THREE.DoubleSide, roughness: 0.8 });
+
+      for (let i = 0; i < 7; i++) {
+        const frondGeo = new THREE.PlaneGeometry(0.9, 5.5, 2, 6);
+        const fPos = frondGeo.attributes.position;
+        for (let v = 0; v < fPos.count; v++) {
+          const fy = fPos.getY(v) + 2.75;
+          fPos.setZ(v, -Math.pow(fy / 5.5, 2) * 1.9);
+          fPos.setX(v, fPos.getX(v) * (1 - fy / 6.2));
+        }
+        frondGeo.computeVertexNormals();
+        const frond = new THREE.Mesh(frondGeo, frondMat);
+        frond.rotation.y = (i / 7) * Math.PI * 2;
+        frond.rotation.x = 0.65;
+        frond.position.y = 1.6;
+        crown.add(frond);
+      }
+      group.add(crown);
+      scene.add(group);
+      palmCrowns.push(crown);
+    }
+
+    createPalmTree(-14, 3.5, -10, 1.05, 3.2);
+    createPalmTree(-18, 5.0, -18, 1.2, 2.5);
+    createPalmTree(14.5, 3.2, -9, 1.1, -3.4);
+    createPalmTree(18.5, 5.5, -19, 1.25, -2.6);
+
+    // 8. 3D Leaping Fish & Water Splash Particles
+    const activeFishes = new Array();
+    const splashParticles = new Array();
+    let nextFishTime = 2.0;
+
+    function createFishMesh() {
+      const fishGroup = new THREE.Group();
+      const bodyGeo = new THREE.SphereGeometry(0.45, 12, 8);
+      bodyGeo.scale(2.4, 0.75, 0.55);
+      const fishMat = new THREE.MeshStandardMaterial({
+        color: 0x8fb8ff, metalness: 0.6, roughness: 0.25
+      });
+      const body = new THREE.Mesh(bodyGeo, fishMat);
+      fishGroup.add(body);
+
+      const tailGeo = new THREE.ConeGeometry(0.35, 0.65, 4);
+      tailGeo.rotateZ(Math.PI / 2);
+      const tail = new THREE.Mesh(tailGeo, fishMat);
+      tail.position.x = -1.1;
+      fishGroup.add(tail);
+
+      scene.add(fishGroup);
+      return fishGroup;
+    }
+
+    function spawn3DFish(now) {
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      activeFishes.push({
+        mesh: createFishMesh(),
+        startX: (Math.random() - 0.5) * 16,
+        startZ: -12 - Math.random() * 18,
+        jumpWidth: (7 + Math.random() * 5) * dir,
+        jumpHeight: 4.5 + Math.random() * 2.5,
+        born: now,
+        duration: 1.5,
+        splashedOut: false,
+        splashedIn: false
+      });
+    }
+
+    const dropGeo = new THREE.SphereGeometry(0.11, 6, 6);
+    const dropMat = new THREE.MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.85 });
+
+    function spawnSplash(x, z) {
+      for (let i = 0; i < 12; i++) {
+        const drop = new THREE.Mesh(dropGeo, dropMat);
+        drop.position.set(x, 0.2, z);
+        scene.add(drop);
+        splashParticles.push({
+          mesh: drop,
+          vx: (Math.random() - 0.5) * 0.16,
+          vy: 0.14 + Math.random() * 0.16,
+          vz: (Math.random() - 0.5) * 0.16,
+          life: 1.0
+        });
+      }
+    }
+
+    const cSunsetTop = new THREE.Color(0x1c1638), cTwilightTop = new THREE.Color(0x0f102a), cNightTop = new THREE.Color(0x040714);
+    const cSunsetMid = new THREE.Color(0x8e4466), cTwilightMid = new THREE.Color(0x2c1d4e), cNightMid = new THREE.Color(0x0c1430);
+    const cSunsetBot = new THREE.Color(0xf59456), cTwilightBot = new THREE.Color(0x60346c), cNightBot = new THREE.Color(0x16244a);
+    const cSunGold = new THREE.Color(0xffd28a), cMoonSilver = new THREE.Color(0xcce0ff);
+
+    function animate(timestamp) {
+      if (!startTime) startTime = timestamp;
+      const elapsed = started ? (timestamp - startTime) / 1000 : 0;
+      const progress = Math.min(elapsed / DURATION, 1);
+
+      waterUniforms.uTime.value = timestamp * 0.001;
+
