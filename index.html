@@ -66,13 +66,12 @@
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
     }
   </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
   <div id="start-overlay">
     <div class="title-tag">A Small Note Before 2027</div>
-    <button id="start-btn">Tap to Open</button>
+    <button id="start-btn" type="button">Tap to Open</button>
     <div class="sound-note">Turn on your sound for ocean waves</div>
   </div>
 
@@ -87,6 +86,7 @@
 
   <div id="webgl-container"></div>
 
+  <script src="https://unpkg.com"></script>
   <script>
     const container = document.getElementById('webgl-container');
     const startOverlay = document.getElementById('start-overlay');
@@ -97,6 +97,14 @@
     let started = false;
     let startTime = 0;
     const DURATION = 46;
+
+    // Attach button listener FIRST so it ALWAYS works
+    startBtn.addEventListener('click', function() {
+      started = true;
+      startTime = performance.now();
+      startOverlay.classList.add('hidden');
+      initAudio();
+    });
 
     const captions = [
       { start: 2.0, end: 7.5, text: "Years change, calendars turn..." },
@@ -176,7 +184,6 @@
       } catch (e) {}
     }
 
-    // --- THREE.JS 3D SCENE SETUP ---
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x1b1530, 0.0045);
 
@@ -191,7 +198,6 @@
     renderer.toneMappingExposure = 1.1;
     container.appendChild(renderer.domElement);
 
-    // 1. Dynamic Shader Sky Dome
     const skyGeo = new THREE.SphereGeometry(400, 32, 24);
     const skyUniforms = {
       topColor: { value: new THREE.Color(0x1c1638) },
@@ -204,37 +210,34 @@
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: skyUniforms,
-      vertexShader: `
-        varying vec3 vWorldPosition;
-        void main() {
-          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vWorldPosition = worldPosition.xyz;
-          gl_Position = projectionMatrix * viewMatrix * worldPosition;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 topColor;
-        uniform vec3 midColor;
-        uniform vec3 bottomColor;
-        uniform vec3 sunDir;
-        uniform vec3 sunColor;
-        varying vec3 vWorldPosition;
-        void main() {
-          vec3 dir = normalize(vWorldPosition);
-          float h = clamp(dir.y, 0.0, 1.0);
-          vec3 sky = mix(bottomColor, midColor, smoothstep(0.0, 0.28, h));
-          sky = mix(sky, topColor, smoothstep(0.28, 0.85, h));
-          float sunAmt = max(dot(dir, sunDir), 0.0);
-          sky += sunColor * pow(sunAmt, 18.0) * 0.65;
-          sky += sunColor * pow(sunAmt, 220.0) * 1.4;
-          gl_FragColor = vec4(sky, 1.0);
-        }
-      `
+      vertexShader: [
+        'varying vec3 vWorldPosition;',
+        'void main() {',
+        '  vec4 worldPosition = modelMatrix * vec4(position, 1.0);',
+        '  vWorldPosition = worldPosition.xyz;',
+        '  gl_Position = projectionMatrix * viewMatrix * worldPosition;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 topColor;',
+        'uniform vec3 midColor;',
+        'uniform vec3 bottomColor;',
+        'uniform vec3 sunDir;',
+        'uniform vec3 sunColor;',
+        'varying vec3 vWorldPosition;',
+        'void main() {',
+        '  vec3 dir = normalize(vWorldPosition);',
+        '  float h = clamp(dir.y, 0.0, 1.0);',
+        '  vec3 sky = mix(bottomColor, midColor, smoothstep(0.0, 0.28, h));',
+        '  sky = mix(sky, topColor, smoothstep(0.28, 0.85, h));',
+        '  float sunAmt = max(dot(dir, sunDir), 0.0);',
+        '  sky += sunColor * pow(sunAmt, 18.0) * 0.65;',
+        '  sky += sunColor * pow(sunAmt, 220.0) * 1.4;',
+        '  gl_FragColor = vec4(sky, 1.0);',
+        '}'
+      ].join('\n')
     });
-    const skyDome = new THREE.Mesh(skyGeo, skyMat);
-    scene.add(skyDome);
-
-    // 2. 3D Starfield & Fireflies
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
     const starGeo = new THREE.BufferGeometry();
     const starCount = 600;
     const starPos = new Float32Array(starCount * 3);
@@ -248,8 +251,7 @@
     }
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     const starMat = new THREE.PointsMaterial({ color: 0xfff8e7, size: 1.5, transparent: true, opacity: 0.0 });
-    const starPoints = new THREE.Points(starGeo, starMat);
-    scene.add(starPoints);
+    scene.add(new THREE.Points(starGeo, starMat));
 
     const ffGeo = new THREE.BufferGeometry();
     const ffCount = 45;
@@ -264,18 +266,13 @@
     }
     ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
     const ffMat = new THREE.PointsMaterial({ color: 0xffd97d, size: 0.45, transparent: true, opacity: 0.0 });
-    const ffPoints = new THREE.Points(ffGeo, ffMat);
-    scene.add(ffPoints);
+    scene.add(new THREE.Points(ffGeo, ffMat));
 
-    // 3. Lighting
-    const ambientLight = new THREE.AmbientLight(0x4a3b68, 0.7);
-    scene.add(ambientLight);
-
+    scene.add(new THREE.AmbientLight(0x4a3b68, 0.7));
     const dirLight = new THREE.DirectionalLight(0xffb469, 1.4);
     dirLight.position.set(0, 15, -100);
     scene.add(dirLight);
 
-    // 4. 3D Ocean Plane with Custom Animated Wave & Specular Reflection Shader
     const waterGeo = new THREE.PlaneGeometry(260, 240, 128, 128);
     waterGeo.rotateX(-Math.PI / 2);
     const waterUniforms = {
@@ -288,57 +285,52 @@
     };
     const waterMat = new THREE.ShaderMaterial({
       uniforms: waterUniforms,
-      vertexShader: `
-        uniform float uTime;
-        varying vec3 vWorldPos;
-        varying vec3 vNormal;
-        void main() {
-          vec3 pos = position;
-          float w1 = sin(pos.x * 0.14 + uTime * 1.4) * cos(pos.z * 0.12 + uTime * 1.1) * 0.42;
-          float w2 = sin(pos.z * 0.35 + uTime * 2.2) * 0.18;
-          float w3 = cos((pos.x - pos.z) * 0.25 + uTime * 1.7) * 0.14;
-          pos.y += w1 + w2 + w3;
-
-          float dx = 0.14 * cos(pos.x * 0.14 + uTime * 1.4) * 0.42 - 0.25 * sin((pos.x - pos.z) * 0.25 + uTime * 1.7) * 0.14;
-          float dz = -0.12 * sin(pos.z * 0.12 + uTime * 1.1) * 0.42 + 0.35 * cos(pos.z * 0.35 + uTime * 2.2) * 0.18;
-          vNormal = normalize(vec3(-dx, 1.0, -dz));
-
-          vec4 worldPos = modelMatrix * vec4(pos, 1.0);
-          vWorldPos = worldPos.xyz;
-          gl_Position = projectionMatrix * viewMatrix * worldPos;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uDeepColor;
-        uniform vec3 uShallowColor;
-        uniform vec3 uSunColor;
-        uniform vec3 uSunDir;
-        uniform vec3 uCamPos;
-        varying vec3 vWorldPos;
-        varying vec3 vNormal;
-        void main() {
-          vec3 viewDir = normalize(uCamPos - vWorldPos);
-          vec3 norm = normalize(vNormal);
-          float fresnel = pow(1.0 - max(dot(viewDir, norm), 0.0), 3.0);
-          vec3 waterCol = mix(uDeepColor, uShallowColor, fresnel * 0.7);
-
-          vec3 halfVec = normalize(uSunDir + viewDir);
-          float spec = pow(max(dot(norm, halfVec), 0.0), 95.0);
-          float broadSpec = pow(max(dot(norm, halfVec), 0.0), 16.0) * 0.22;
-          waterCol += uSunColor * (spec * 1.6 + broadSpec);
-
-          float dist = length(vWorldPos.xz);
-          float fogFactor = smoothstep(45.0, 155.0, dist);
-          waterCol = mix(waterCol, uDeepColor * 0.85, fogFactor);
-          gl_FragColor = vec4(waterCol, 1.0);
-        }
-      `
+      vertexShader: [
+        'uniform float uTime;',
+        'varying vec3 vWorldPos;',
+        'varying vec3 vNormal;',
+        'void main() {',
+        '  vec3 pos = position;',
+        '  float w1 = sin(pos.x * 0.14 + uTime * 1.4) * cos(pos.z * 0.12 + uTime * 1.1) * 0.42;',
+        '  float w2 = sin(pos.z * 0.35 + uTime * 2.2) * 0.18;',
+        '  float w3 = cos((pos.x - pos.z) * 0.25 + uTime * 1.7) * 0.14;',
+        '  pos.y += w1 + w2 + w3;',
+        '  float dx = 0.14 * cos(pos.x * 0.14 + uTime * 1.4) * 0.42 - 0.25 * sin((pos.x - pos.z) * 0.25 + uTime * 1.7) * 0.14;',
+        '  float dz = -0.12 * sin(pos.z * 0.12 + uTime * 1.1) * 0.42 + 0.35 * cos(pos.z * 0.35 + uTime * 2.2) * 0.18;',
+        '  vNormal = normalize(vec3(-dx, 1.0, -dz));',
+        '  vec4 worldPos = modelMatrix * vec4(pos, 1.0);',
+        '  vWorldPos = worldPos.xyz;',
+        '  gl_Position = projectionMatrix * viewMatrix * worldPos;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uDeepColor;',
+        'uniform vec3 uShallowColor;',
+        'uniform vec3 uSunColor;',
+        'uniform vec3 uSunDir;',
+        'uniform vec3 uCamPos;',
+        'varying vec3 vWorldPos;',
+        'varying vec3 vNormal;',
+        'void main() {',
+        '  vec3 viewDir = normalize(uCamPos - vWorldPos);',
+        '  vec3 norm = normalize(vNormal);',
+        '  float fresnel = pow(1.0 - max(dot(viewDir, norm), 0.0), 3.0);',
+        '  vec3 waterCol = mix(uDeepColor, uShallowColor, fresnel * 0.7);',
+        '  vec3 halfVec = normalize(uSunDir + viewDir);',
+        '  float spec = pow(max(dot(norm, halfVec), 0.0), 95.0);',
+        '  float broadSpec = pow(max(dot(norm, halfVec), 0.0), 16.0) * 0.22;',
+        '  waterCol += uSunColor * (spec * 1.6 + broadSpec);',
+        '  float dist = length(vWorldPos.xz);',
+        '  float fogFactor = smoothstep(45.0, 155.0, dist);',
+        '  waterCol = mix(waterCol, uDeepColor * 0.85, fogFactor);',
+        '  gl_FragColor = vec4(waterCol, 1.0);',
+        '}'
+      ].join('\n')
     });
     const waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.position.z = -95;
     scene.add(waterMesh);
 
-    // 5. 3D Sandy Beach Foreground
     const sandGeo = new THREE.PlaneGeometry(140, 45, 48, 24);
     sandGeo.rotateX(-Math.PI / 2);
     const sandPos = sandGeo.attributes.position;
@@ -348,26 +340,21 @@
       sandPos.setY(i, Math.max(-0.4, (z + 10) * 0.055) + Math.sin(x * 0.15) * 0.18);
     }
     sandGeo.computeVertexNormals();
-    const sandMat = new THREE.MeshStandardMaterial({ color: 0x262133, roughness: 0.85 });
-    const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+    const sandMesh = new THREE.Mesh(sandGeo, new THREE.MeshStandardMaterial({ color: 0x262133, roughness: 0.85 }));
     sandMesh.position.set(0, -0.2, 22);
     scene.add(sandMesh);
 
-    // 6. 3D Displaced Mountain Rocks on Left & Right Sides
     function createRockyCliff(x, y, z, scaleX, scaleY, scaleZ, seed) {
       const geo = new THREE.IcosahedronGeometry(1, 3);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
-        const vx = pos.getX(i);
-        const vy = pos.getY(i);
-        const vz = pos.getZ(i);
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
         const noise = Math.sin(vx * 4.5 + seed) * Math.cos(vy * 4.0 - seed) * Math.sin(vz * 4.5);
         const factor = 1 + noise * 0.28;
         pos.setXYZ(i, vx * factor, vy * factor, vz * factor);
       }
       geo.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({ color: 0x161826, roughness: 0.92, flatShading: true });
-      const rock = new THREE.Mesh(geo, mat);
+      const rock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x161826, roughness: 0.92, flatShading: true }));
       rock.position.set(x, y, z);
       rock.scale.set(scaleX, scaleY, scaleZ);
       scene.add(rock);
@@ -380,20 +367,19 @@
     createRockyCliff(16, 1.2, -6, 8.5, 7.5, 9, 5.4);
     createRockyCliff(29, 8, -52, 19, 24, 19, 6.7);
 
-    // 7. 3D Swaying Palm Trees
     const palmCrowns = new Array();
     function createPalmTree(x, y, z, heightScale, leanX) {
       const group = new THREE.Group();
       group.position.set(x, y, z);
-
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, 0, 0),
         new THREE.Vector3(leanX * 0.4, 5 * heightScale, 0.5),
         new THREE.Vector3(leanX, 11 * heightScale, 1.0)
       ]);
-      const trunkGeo = new THREE.TubeGeometry(curve, 12, 0.32, 7, false);
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x12101c, roughness: 0.9 });
-      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      const trunk = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 12, 0.32, 7, false),
+        new THREE.MeshStandardMaterial({ color: 0x12101c, roughness: 0.9 })
+      );
       group.add(trunk);
 
       const crown = new THREE.Group();
@@ -425,7 +411,6 @@
     createPalmTree(14.5, 3.2, -9, 1.1, -3.4);
     createPalmTree(18.5, 5.5, -19, 1.25, -2.6);
 
-    // 8. 3D Leaping Fish & Water Splash Particles
     const activeFishes = new Array();
     const splashParticles = new Array();
     let nextFishTime = 2.0;
@@ -434,11 +419,8 @@
       const fishGroup = new THREE.Group();
       const bodyGeo = new THREE.SphereGeometry(0.45, 12, 8);
       bodyGeo.scale(2.4, 0.75, 0.55);
-      const fishMat = new THREE.MeshStandardMaterial({
-        color: 0x8fb8ff, metalness: 0.6, roughness: 0.25
-      });
-      const body = new THREE.Mesh(bodyGeo, fishMat);
-      fishGroup.add(body);
+      const fishMat = new THREE.MeshStandardMaterial({ color: 0x8fb8ff, metalness: 0.6, roughness: 0.25 });
+      fishGroup.add(new THREE.Mesh(bodyGeo, fishMat));
 
       const tailGeo = new THREE.ConeGeometry(0.35, 0.65, 4);
       tailGeo.rotateZ(Math.PI / 2);
@@ -458,10 +440,8 @@
         startZ: -12 - Math.random() * 18,
         jumpWidth: (7 + Math.random() * 5) * dir,
         jumpHeight: 4.5 + Math.random() * 2.5,
-        born: now,
-        duration: 1.5,
-        splashedOut: false,
-        splashedIn: false
+        born: now, duration: 1.5,
+        splashedOut: false, splashedIn: false
       });
     }
 
@@ -491,7 +471,3 @@
     function animate(timestamp) {
       if (!startTime) startTime = timestamp;
       const elapsed = started ? (timestamp - startTime) / 1000 : 0;
-      const progress = Math.min(elapsed / DURATION, 1);
-
-      waterUniforms.uTime.value = timestamp * 0.001;
-
