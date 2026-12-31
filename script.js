@@ -9,10 +9,18 @@
   const nextButton = document.getElementById("nextPage");
   const pageCount = document.getElementById("pageCount");
   let current = 0;
+  let wishTimer = null;
+
+  function showWish() {
+    clearTimeout(wishTimer);
+    shellButton.hidden = true;
+    wishCard.hidden = false;
+  }
 
   function showPage(index) {
     if (index < 0 || index >= scenes.length) return;
     current = index;
+    clearTimeout(wishTimer);
 
     scenes.forEach((scene, i) => {
       const active = i === index;
@@ -37,6 +45,10 @@
       index === scenes.length - 2 ? "just one more thing... →" : "Next →";
 
     if (index === 3) {
+      wishCard.hidden = true;
+      shellButton.hidden = false;
+      wishTimer = setTimeout(showWish, 2000);
+    } else {
       wishCard.hidden = true;
       shellButton.hidden = false;
     }
@@ -70,12 +82,10 @@
     }
   });
 
-  shellButton.addEventListener("click", () => {
-    shellButton.hidden = true;
-    wishCard.hidden = false;
-  });
+  shellButton.addEventListener("click", showWish);
 
   document.getElementById("wishClose").addEventListener("click", () => {
+    clearTimeout(wishTimer);
     wishCard.hidden = true;
     shellButton.hidden = false;
   });
