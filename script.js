@@ -37,8 +37,8 @@
       index === scenes.length - 2 ? "just one more thing... →" : "Next →";
 
     if (index === 3) {
-      wishCard.hidden = false;
-      shellButton.hidden = true;
+      wishCard.hidden = true;
+      shellButton.hidden = false;
     }
   }
 
