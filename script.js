@@ -1,16 +1,19 @@
 (() => {
   const scenes = [...document.querySelectorAll(".scene")];
-  const dots = [...document.querySelectorAll(".dot")];
   const audio = document.getElementById("oceanAudio");
   const soundToggle = document.getElementById("soundToggle");
   const soundLabel = document.getElementById("soundLabel");
   const shellButton = document.getElementById("shellButton");
   const wishCard = document.getElementById("wishCard");
+  const prevButton = document.getElementById("prevPage");
+  const nextButton = document.getElementById("nextPage");
+  const pageCount = document.getElementById("pageCount");
   let current = 0;
 
   function showPage(index) {
     if (index < 0 || index >= scenes.length) return;
     current = index;
+
     scenes.forEach((scene, i) => {
       const active = i === index;
       scene.classList.toggle("active", active);
@@ -19,14 +22,20 @@
       if (video) {
         if (active) {
           video.load();
-          const playAttempt = video.play();
-          if (playAttempt && typeof playAttempt.catch === "function") playAttempt.catch(() => {});
+          const attempt = video.play();
+          if (attempt && typeof attempt.catch === "function") attempt.catch(() => {});
         } else {
           video.pause();
         }
       }
     });
-    dots.forEach((dot, i) => dot.classList.toggle("current", i === index));
+
+    prevButton.disabled = index === 0;
+    pageCount.textContent = `${index + 1} / ${scenes.length}`;
+    nextButton.disabled = index === scenes.length - 1;
+    nextButton.textContent = index === 0 ? "Begin the journey →" :
+      index === scenes.length - 2 ? "One last wish →" : "Next →";
+
     if (index !== 3) {
       wishCard.hidden = true;
       shellButton.hidden = false;
@@ -36,7 +45,14 @@
   document.querySelectorAll("[data-next]").forEach(button => {
     button.addEventListener("click", () => showPage(Number(button.dataset.next)));
   });
-  dots.forEach(dot => dot.addEventListener("click", () => showPage(Number(dot.dataset.page))));
+
+  prevButton.addEventListener("click", () => showPage(current - 1));
+  nextButton.addEventListener("click", () => showPage(current + 1));
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight" && current < scenes.length - 1) showPage(current + 1);
+    if (event.key === "ArrowLeft" && current > 0) showPage(current - 1);
+  });
 
   soundToggle.addEventListener("click", async () => {
     if (audio.paused) {
@@ -45,7 +61,7 @@
         soundToggle.setAttribute("aria-pressed", "true");
         soundLabel.textContent = "Sound on";
       } catch {
-        soundLabel.textContent = "Add ocean.mp3";
+        soundLabel.textContent = "Audio unavailable";
       }
     } else {
       audio.pause();
@@ -58,14 +74,10 @@
     shellButton.hidden = true;
     wishCard.hidden = false;
   });
+
   document.getElementById("wishClose").addEventListener("click", () => {
     wishCard.hidden = true;
     shellButton.hidden = false;
-  });
-  document.getElementById("restartButton").addEventListener("click", () => {
-    wishCard.hidden = true;
-    shellButton.hidden = false;
-    showPage(0);
   });
 
   showPage(0);
