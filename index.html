@@ -5,19 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102a35">
   <meta name="description" content="A little New Year journey by the ocean.">
-  <title>Beyond the Waves — New Year 2027</title>
+  <title>A New Year by the Shore</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600&family=Parisienne&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="top-controls">
-    <div class="journey-mark">BEYOND THE WAVES <span>·</span> 2027</div>
-    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">
-      <span class="sound-icon" aria-hidden="true">♫</span><span id="soundLabel">Sound off</span>
-    </button>
-  </div>
+  <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">
+    <span aria-hidden="true">♫</span> <span id="soundLabel">Sound off</span>
+  </button>
 
   <main>
     <section class="scene scene-one active" id="page1" aria-label="The beginning">
@@ -37,11 +34,11 @@
       </video>
       <div class="scene-shade shade-two"></div>
       <article class="message-copy">
-        <h1>Every wave has a story to tell...</h1>
-        <p>Some moments turn into beautiful memories.Some people quietly become special. And some little things find their way into our hearts, without us even knowing when.</p>
-        <p>As another year begins,I hope you carry the memories that make you smile, may the heavy days slowly fade, and welcome all the beautiful moments waiting for you....</p>
-        <p class="signoff">May this year bring you quiet happiness,beautiful surprises, and happiness that finds its way to you. 🤍.</p>
-        <button class="next-button" data-next="2" type="button">A Little Something for You <span>→</span></button>
+        <p class="eyebrow">A MOMENT TO PAUSE</p>
+        <h1>Every wave carries a story.</h1>
+        <p>Some moments become memories, some people become special, and some little things find a place in our hearts without even trying.</p>
+        <p>As a new year begins, I hope you carry the beautiful moments with you, leave behind whatever feels heavy, and make room for all the good things still waiting to find you.</p>
+        <p class="signoff">You deserve a year that feels gentle and kind.</p>
       </article>
     </section>
 
@@ -50,19 +47,16 @@
         <source src="assets/videos/Page-3.mp4" type="video/mp4">
       </video>
       <div class="scene-shade shade-three"></div>
-      <article class="letter">
+      <article class="letter-copy">
         <p class="eyebrow">SOMETHING FROM MY HEART</p>
         <h1>There’s something I want you to know.</h1>
-        <div class="letter-copy">
-          <p>There are some people who enter our lives and, without even realizing it, become a little more special than the rest.</p>
-          <p>For me, you're one of those people.</p>
-          <p>I don't know if I've ever expressed this properly, but your presence, your smile, and even the smallest conversations with you mean more to me than you might imagine.</p>
-          <p>Sometimes, there are feelings that are difficult to put into words. Not because they aren't real, but because some things are simply too precious to express casually.</p>
-          <p>I don't know what the coming year has planned, but I genuinely hope it brings you beautiful moments, endless happiness, and everything your heart has been quietly wishing for.</p>
-          <p>And whatever this year brings, I just want you to know that having you as a part of my world is something I truly appreciate.</p>
-        </div>
+        <p>There are some people who enter our lives and, without even realizing it, become a little more special than the rest.</p>
+        <p>For me, you're one of those people.</p>
+        <p>I don't know if I've ever expressed this properly, but your presence, your smile, and even the smallest conversations with you mean more to me than you might imagine.</p>
+        <p>Sometimes, there are feelings that are difficult to put into words. Not because they aren't real, but because some things are simply too precious to express casually.</p>
+        <p>I don't know what the coming year has planned, but I genuinely hope it brings you beautiful moments, endless happiness, and everything your heart has been quietly wishing for.</p>
+        <p>And whatever this year brings, I just want you to know that having you as a part of my world is something I truly appreciate.</p>
         <p class="handwritten">You are special. More than my words can probably explain.</p>
-        <button class="next-button" data-next="3" type="button">One last little wish <span>→</span></button>
       </article>
     </section>
 
@@ -80,7 +74,7 @@
         <span class="shell-glow"></span><span class="shell-art" aria-hidden="true">🐚</span>
         <span class="shell-prompt">Pick up the shell</span>
       </button>
-      <article class="wish-card" id="wishCard" hidden>
+      <article class="wish-copy" id="wishCard" hidden>
         <button class="wish-close" id="wishClose" type="button" aria-label="Close wish">×</button>
         <p class="eyebrow">A LITTLE WISH FOR YOU</p>
         <h2>May this year be kind to you.</h2>
@@ -90,16 +84,14 @@
         <p>I hope you never forget how special you are. Perhaps I don't always find the right words to tell you, but your presence in my world means more than you know.</p>
         <p class="wish-ending">Some people are simply beautiful parts of our journey. For me, you're one of them.</p>
         <p class="final-greeting">Happy New Year 2027 <span>♡</span></p>
-        <button class="restart-button" id="restartButton" type="button">Take the journey again ↺</button>
       </article>
     </section>
   </main>
 
-  <nav class="page-dots" aria-label="Journey pages">
-    <button class="dot current" data-page="0" aria-label="page 1"></button>
-    <button class="dot" data-page="1" aria-label="page 2"></button>
-    <button class="dot" data-page="2" aria-label="page 3"></button>
-    <button class="dot" data-page="3" aria-label="page 4"></button>
+  <nav class="journey-nav" aria-label="Page navigation">
+    <button id="prevPage" type="button" disabled>← Previous</button>
+    <span class="page-count" id="pageCount" aria-live="polite">1 / 4</span>
+    <button id="nextPage" type="button">Begin the journey →</button>
   </nav>
 
   <audio id="oceanAudio" src="assets/audio/ocean.mp3" loop preload="none"></audio>
