@@ -33,12 +33,12 @@
     prevButton.disabled = index === 0;
     pageCount.textContent = `${index + 1} / ${scenes.length}`;
     nextButton.disabled = index === scenes.length - 1;
-    nextButton.textContent = index === 0 ? "Begin the journey →" :
-      index === scenes.length - 2 ? "One last wish →" : "Next →";
+    nextButton.textContent = index === 0 ? "step into the dawn →" :
+      index === scenes.length - 2 ? "just one more thing... →" : "Next →";
 
-    if (index !== 3) {
-      wishCard.hidden = true;
-      shellButton.hidden = false;
+    if (index === 3) {
+      wishCard.hidden = false;
+      shellButton.hidden = true;
     }
   }
 
